@@ -1,0 +1,48 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  nginx:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create environment file
+        run: cp .env.example .env
+
+      - name: Validate Compose files
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.tls.yml config --quiet
+
+      - name: Validate HTTP configuration
+        run: docker compose run --rm --no-deps nginx nginx -t
+
+      - name: Validate TLS configuration
+        run: |
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+            -keyout certs/privkey.pem \
+            -out certs/fullchain.pem \
+            -subj "/CN=localhost"
+          docker compose -f docker-compose.yml -f docker-compose.tls.yml \
+            run --rm --no-deps nginx nginx -t
+
+      - name: Validate proxy examples
+        run: |
+          docker run --rm --read-only \
+            --add-host app:127.0.0.1 \
+            --tmpfs /var/cache/nginx \
+            --tmpfs /var/run \
+            -v "$PWD/config/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/config/conf.d:/etc/nginx/conf.d:ro" \
+            -v "$PWD/www:/usr/share/nginx/www:ro" \
+            -v "$PWD/certs:/etc/nginx/certs:ro" \
+            -v "$PWD/examples:/etc/nginx/optional-conf.d:ro" \
+            "$(docker compose config --images)" nginx -t

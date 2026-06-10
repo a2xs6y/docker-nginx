@@ -1,0 +1,7 @@
+services:
+  nginx:
+    ports:
+      - "${NGINX_BIND_ADDRESS:-127.0.0.1}:${NGINX_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - ./examples/tls:/etc/nginx/optional-conf.d:ro

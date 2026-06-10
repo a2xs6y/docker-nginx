@@ -1,0 +1,15 @@
+.env
+
+# Private keys and certificates
+certs/*
+!certs/.gitkeep
+
+# Local runtime files
+*.log
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
